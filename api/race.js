@@ -76,7 +76,7 @@ export default async function handler(req, res) {
 
     const payload = {
       username: "SILENTIA OBSTACLE",
-      content: (content ? content + "\n" : "") + "https://raw.githubusercontent.com/zhiif/race-worker/refs/heads/main/silentia.png",
+      content,
       allowed_mentions: allowedMentions,
       embeds: [{
         color: 0x8B5CF6,
@@ -124,6 +124,19 @@ export default async function handler(req, res) {
       }]
     };
 
+    const bannerResponse = await fetch("https://raw.githubusercontent.com/zhiif/race-worker/refs/heads/main/silentia.png");
+    if (!bannerResponse.ok) {
+      return res.status(502).json({
+        ok: false,
+        error: "Banner image gagal diambil",
+        status: bannerResponse.status
+      });
+    }
+
+    const formData = new FormData();
+    formData.append("payload_json", JSON.stringify(payload));
+    formData.append("files[0]", await bannerResponse.blob(), "silentia.png");
+
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 8000);
     let discordResponse;
@@ -131,10 +144,7 @@ export default async function handler(req, res) {
     try {
       discordResponse = await fetch(process.env.DISCORD_WEBHOOK_URL, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(payload),
+        body: formData,
         signal: controller.signal
       });
     } finally {
