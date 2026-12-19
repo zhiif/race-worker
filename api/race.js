@@ -76,13 +76,9 @@ export default async function handler(req, res) {
 
     const payload = {
       username: "SILENTIA OBSTACLE",
-      content,
+      content: (content ? content + "\n" : "") + "https://raw.githubusercontent.com/zhiif/race-worker/refs/heads/main/silentia.png",
       allowed_mentions: allowedMentions,
       embeds: [{
-          image: {
-            url: "https://raw.githubusercontent.com/zhiif/race-worker/refs/heads/main/silentia.png"
-          }
-        }, {
         color: 0x8B5CF6,
         author: {
           name: "SILENTIA OBSTACLE • RACE ANNOUNCEMENT"
