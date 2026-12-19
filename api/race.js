@@ -14,106 +14,118 @@ export default async function handler(req, res) {
     });
   }
 
+  function normalizeUrl(value) {
+    const text = String(value || "").trim();
+    if (!text) return "";
+    return /^https?:\/\//i.test(text) ? text : "https://" + text;
+  }
+
   try {
-    const data =
-      typeof req.body === "string"
-        ? JSON.parse(req.body)
-        : req.body || {};
+    const data = typeof req.body === "string"
+      ? JSON.parse(req.body)
+      : req.body || {};
 
     const title = [
       data.mode,
       data.map,
-      data.promoter && `BY ${data.promoter}`,
-      data.prizePool && `PRIZEPOOL ${data.prizePool}`,
-      data.winners && `DIAMBIL ${data.winners}`
-    ]
-      .filter(Boolean)
-      .join(" ");
+      data.promoter ? "BY " + data.promoter : "",
+      data.prizePool ? "PRIZEPOOL " + data.prizePool : "",
+      data.winners ? "DIAMBIL " + data.winners : ""
+    ].filter(Boolean).join(" ");
 
     const rules = [
       ...(Array.isArray(data.rules) ? data.rules : []),
       data.rulesExtra
-    ]
-      .filter(Boolean)
-      .map(rule => `• ${rule}`)
+    ].filter(Boolean)
+      .map(rule => "• " + String(rule))
       .join("\n") || "—";
 
-    let content = "";
-    const allowedMentions = {
-      parse: [],
-      roles: []
-    };
-
     const tag = String(data.tagRole || "").trim();
+    let content = "";
+    const allowedMentions = { parse: [], roles: [] };
 
     if (tag === "@everyone") {
       content = "@everyone";
       allowedMentions.parse = ["everyone"];
     } else if (/^\d+$/.test(tag)) {
-      content = `<@&${tag}>`;
+      content = "<@&" + tag + ">";
       allowedMentions.roles = [tag];
     } else if (/^<@&\d+>$/.test(tag)) {
       content = tag;
       allowedMentions.roles = [tag.match(/\d+/)[0]];
     }
 
-    const pov = data.povUrl
-      ? `[${data.povName || "Lihat POV Caster"}](${data.povUrl})`
-      : data.povName || "—";
+    const tagLabel = tag === "@everyone"
+      ? "@everyone"
+      : /^\d+$/.test(tag)
+        ? "<@&" + tag + ">"
+        : /^<@&\d+>$/.test(tag)
+          ? tag
+          : "—";
 
-    const privateServer = data.privateServer
-      ? `[GABUNG PRIVATE SERVER](${data.privateServer})`
+    const povUrl = normalizeUrl(data.povUrl);
+    const privateServerUrl = normalizeUrl(data.privateServer);
+
+    const pov = povUrl
+      ? "[" + (data.povName || "Lihat POV Caster") + "](" + povUrl + ")"
+      : (data.povName || "—");
+
+    const privateServer = privateServerUrl
+      ? "[GABUNG PRIVATE SERVER](" + privateServerUrl + ")"
       : "—";
 
     const payload = {
       username: "SILENTIA OBSTACLE",
       content,
       allowed_mentions: allowedMentions,
-      embeds: [
-        {
-          author: {
-            name: "SILENTIA OBSTACLE • RACE ANNOUNCEMENT"
+      embeds: [{
+        color: 0x8B5CF6,
+        author: {
+          name: "SILENTIA OBSTACLE • RACE ANNOUNCEMENT"
+        },
+        title: "🏁 " + (title || "Race Announcement"),
+        description: "Race announcement resmi.",
+        fields: [
+          {
+            name: "🔁 LAP / SESI",
+            value: String(data.lapSesi || "—"),
+            inline: false
           },
-          title: title || "Race Announcement",
-          description: "Race announcement resmi.",
-          fields: [
-            {
-              name: "🔁 LAP / SESI",
-              value: String(data.lapSesi || "—"),
-              inline: true
-            },
-            {
-              name: "🗓️ START",
-              value: String(data.start || "—"),
-              inline: true
-            },
-            {
-              name: "📜 RULES",
-              value: rules.slice(0, 1024),
-              inline: false
-            },
-            {
-              name: "🎥 POV CASTER",
-              value: pov.slice(0, 1024),
-              inline: true
-            },
-            {
-              name: "🔗 PRIVATE SERVER",
-              value: privateServer.slice(0, 1024),
-              inline: true
-            }
-          ],
-          footer: {
-            text: "SILENTIA OBSTACLE • Race Announcement"
+          {
+            name: "🗓️ START",
+            value: String(data.start || "—"),
+            inline: false
           },
-          timestamp: new Date().toISOString()
-        }
-      ]
+          {
+            name: "📣 TAG",
+            value: tagLabel,
+            inline: false
+          },
+          {
+            name: "📜 RULES",
+            value: rules.slice(0, 1024),
+            inline: false
+          },
+          {
+            name: "🎥 POV CASTER",
+            value: pov.slice(0, 1024),
+            inline: false
+          },
+          {
+            name: "🔗 PRIVATE SERVER",
+            value: privateServer.slice(0, 1024),
+            inline: false
+          }
+        ],
+        footer: {
+          text: "SILENTIA OBSTACLE • Race Announcement"
+        },
+        timestamp: new Date().toISOString()
+      }]
     };
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 8000);
-
     let discordResponse;
 
     try {
@@ -131,7 +143,6 @@ export default async function handler(req, res) {
 
     if (!discordResponse.ok) {
       const errorBody = await discordResponse.text();
-
       return res.status(502).json({
         ok: false,
         error: "Discord webhook gagal",
