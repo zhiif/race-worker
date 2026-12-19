@@ -85,7 +85,7 @@ export default async function handler(req, res) {
         },
         title: "🏁 " + (title || "Race Announcement"),
         description: "Race announcement resmi.",
-        image: {
+        thumbnail: {
           url: "https://raw.githubusercontent.com/zhiif/race-worker/refs/heads/main/silentia.png"
         },
         fields: [
