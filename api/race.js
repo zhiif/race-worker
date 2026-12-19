@@ -74,35 +74,15 @@ export default async function handler(req, res) {
       ? "[GABUNG PRIVATE SERVER](" + privateServerUrl + ")"
       : "—";
 
-    const bannerResponse = await fetch(process.env.DISCORD_WEBHOOK_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        username: "SILENTIA OBSTACLE",
-        embeds: [{
-          color: 0x8B5CF6,
-          image: {
-            url: "https://raw.githubusercontent.com/zhiif/race-worker/refs/heads/main/silentia.png"
-          }
-        }]
-      })
-    });
-
-    if (!bannerResponse.ok) {
-      const bannerError = await bannerResponse.text();
-      return res.status(502).json({
-        ok: false,
-        error: "Banner Discord gagal",
-        status: bannerResponse.status,
-        detail: bannerError.slice(0, 300)
-      });
-    }
-
     const payload = {
       username: "SILENTIA OBSTACLE",
       content,
       allowed_mentions: allowedMentions,
       embeds: [{
+          image: {
+            url: "https://raw.githubusercontent.com/zhiif/race-worker/refs/heads/main/silentia.png"
+          }
+        }, {
         color: 0x8B5CF6,
         author: {
           name: "SILENTIA OBSTACLE • RACE ANNOUNCEMENT"
